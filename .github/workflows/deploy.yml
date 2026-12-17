@@ -1,8 +1,9 @@
-name: Deploy KeyHub to Oracle VPS
+name: Deploy KeyHub to Azure VPS
 
 on:
   push:
     branches: [ "master" ]
+  workflow_dispatch:
 
 jobs:
   build-and-push:
@@ -10,9 +11,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -29,7 +27,7 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          platforms: linux/arm64
+          platforms: linux/amd64
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/keyhub:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -50,8 +48,8 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
+            set -e
             cd ~/keyhub
-            docker compose down
-            docker compose pull
-            docker compose up -d
-            docker image prune -f
+            sudo docker compose pull
+            sudo docker compose up -d --remove-orphans
+            sudo docker image prune -f
